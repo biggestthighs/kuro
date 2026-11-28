@@ -386,7 +386,8 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px;
 @keyframes float-heart { to { transform: translate(40px, calc(-100vh - 60px)) rotate(25deg); } }
 
 /* ---------- phones (Android build, or a narrow window) ---------- */
-html.mobile #src-open, html.mobile #theme-open, html.mobile #p-vol, html.mobile .vol input { display: none !important; }
+html.mobile #src-open, html.mobile #theme-open, html.mobile #p-vol, html.mobile .vol { display: none !important; }
+.p-time, .pill-btn { white-space: nowrap; }
 html.mobile { -webkit-tap-highlight-color: transparent; }
 @media (max-width: 760px) {
   :root { --side: 0px; --pad: 16px; --nav: calc(62px + env(safe-area-inset-bottom)); }
@@ -448,6 +449,8 @@ html.mobile { -webkit-tap-highlight-color: transparent; }
   .icon-btn { width: 40px; height: 40px; }
   .p-time { font-size: 11.5px; margin-left: 4px; }
   .pill-btn { height: 34px; padding: 0 10px; font-size: 12px; margin-right: 2px; }
+  #p-skip { font-size: 0; gap: 0; width: 40px; padding: 0; justify-content: center; }
+  #p-skip svg { width: 18px; height: 18px; }
   .seek { height: 30px; touch-action: none; }
   .seek-thumb { transform: scale(1); }
   .vol input { display: none; }

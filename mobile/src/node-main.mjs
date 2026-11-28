@@ -3,14 +3,13 @@
 import './polyfill.mjs'
 import path from 'node:path'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
 import { createEngine, pickFile } from '../../server.js'
-import { createSources } from '../../shared.js'
+import { createSources, installBundled } from '../../shared.js'
+import bundledSources from './bundled-sources.gen.mjs'
 
 const req = createRequire(import.meta.url) // `bridge` is built into nodejs-mobile (CommonJS)
 const { channel, getDataPath } = req('bridge')
 const data = getDataPath()
-const here = path.dirname(fileURLToPath(import.meta.url))
 
 const engine = createEngine({
   downloadDir: path.join(data, 'downloads'),
@@ -20,7 +19,10 @@ const engine = createEngine({
     channel.send('subs', msg)
   }
 })
-const sources = createSources(path.join(data, 'sources'), path.join(here, 'sources'))
+// built-in sources (Nyaa) are written/updated on start; a file the user changed is left alone
+const sourcesDir = path.join(data, 'sources')
+installBundled(sourcesDir, bundledSources)
+const sources = createSources(sourcesDir)
 
 const methods = {
   ping: () => 'pong',

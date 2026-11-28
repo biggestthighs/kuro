@@ -31,6 +31,12 @@ function continueCards () {
   }).filter(Boolean)
 }
 
+async function searchResults (q) {
+  const list = q ? (await searchQuery(q)).res.media : (await homeQuery()).trending.media
+  return `${!q ? '<h2 style="margin-bottom:18px">Trending</h2>' : ''}
+    ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Nothing found.</div>'}`
+}
+
 // ---------------- views ----------------
 let heroTimer
 const views = {
@@ -64,11 +70,9 @@ const views = {
 
   async search (params) {
     const q = params.get('q') || ''
-    const list = q ? (await searchQuery(q)).res.media : (await homeQuery()).trending.media
     return `<div class="page"><div class="page-head"><h1>Search</h1></div>
       <div class="searchbar">${icon('search')}<input id="q" placeholder="Search anime" value="${esc(q)}" autocomplete="off" spellcheck="false"></div>
-      ${!q ? '<h2 style="margin-bottom:18px">Trending</h2>' : ''}
-      ${list.length ? `<div class="grid">${list.map(card).join('')}</div>` : '<div class="empty">Nothing found.</div>'}</div>`
+      <div id="search-results">${await searchResults(q)}</div></div>`
   },
 
   async library () {
@@ -213,7 +217,19 @@ function bind (name) {
   }
   if (name === 'search') {
     const q = $('#q', v); q.focus(); q.setSelectionRange(q.value.length, q.value.length)
-    q.oninput = () => { clearTimeout(q.t); q.t = setTimeout(() => { location.hash = q.value.trim() ? `#/search?q=${encodeURIComponent(q.value.trim())}` : '#/search' }, 350) }
+    // update only the results while typing (re-rendering the page would replace the input and eat keystrokes);
+    // replaceState keeps the URL in sync without firing hashchange
+    q.oninput = () => {
+      clearTimeout(q.t)
+      q.t = setTimeout(async () => {
+        const term = q.value.trim()
+        history.replaceState(null, '', term ? `#/search?q=${encodeURIComponent(term)}` : '#/search')
+        try {
+          const html = await searchResults(term)
+          if (q.value.trim() === term) $('#search-results', v).innerHTML = html
+        } catch (e) { $('#search-results', v).innerHTML = `<div class="empty">Could not search: ${esc(e.message)}</div>` }
+      }, 350)
+    }
   }
   if (name === 'anime') {
     $('#desc', v)?.addEventListener('click', e => e.currentTarget.classList.toggle('open')) // absent on the 18+ blocked page

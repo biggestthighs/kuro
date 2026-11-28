@@ -2,6 +2,7 @@
 import path from 'node:path'
 import fs from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import crypto from 'node:crypto'
 
 // Themes are plain CSS (no code). User themes also get remote url()/@import stripped so they can't phone home.
 export function listThemes (builtinDir, userDir) {
@@ -27,14 +28,34 @@ export function listThemes (builtinDir, userDir) {
   return out.sort((a, b) => a.order - b.order)
 }
 
-// Source plugins: ESM files in `dir`. Bundled defaults are copied in once (never over the user's own edits).
+// Built-in sources ({ 'nyaa.js': code }) are written into `dir` and updated with new app versions,
+// but a file the user edited is never overwritten (bundled.json remembers the hash of what we wrote).
+export function installBundled (dir, files) {
+  fs.mkdirSync(dir, { recursive: true })
+  const hash = s => crypto.createHash('sha256').update(s).digest('hex')
+  const manifestPath = path.join(dir, 'bundled.json')
+  let manifest = {}
+  try { manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) } catch {}
+  for (const [file, code] of Object.entries(files)) {
+    const target = path.join(dir, file)
+    const text = fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : null
+    const current = text === null ? null : hash(text)
+    // no record yet but same header line: an older copy we shipped before bundled.json existed
+    const oursUnrecorded = !manifest[file] && text !== null && text.split('\n')[0] === code.split('\n')[0]
+    if (current === null || ((current === manifest[file] || oursUnrecorded) && current !== hash(code))) {
+      fs.writeFileSync(target, code)
+      manifest[file] = hash(code)
+    }
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2))
+}
+
+// Source plugins: ESM files in `dir`, plus the built-in ones from `bundledDir`.
 export function createSources (dir, bundledDir) {
   fs.mkdirSync(dir, { recursive: true })
   if (!fs.existsSync(path.join(dir, 'package.json'))) fs.writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n')
   if (bundledDir && fs.existsSync(bundledDir)) {
-    for (const f of fs.readdirSync(bundledDir).filter(f => /\.m?js$/.test(f))) {
-      if (!fs.existsSync(path.join(dir, f))) fs.copyFileSync(path.join(bundledDir, f), path.join(dir, f))
-    }
+    installBundled(dir, Object.fromEntries(fs.readdirSync(bundledDir).filter(f => /\.m?js$/.test(f)).map(f => [f, fs.readFileSync(path.join(bundledDir, f), 'utf8')])))
   }
   let sources = []
   async function list () {

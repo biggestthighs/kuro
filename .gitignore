@@ -6,6 +6,7 @@ app/vendor/
 
 # Android build outputs and machine-specific / secret files
 mobile/www/
+mobile/src/*.gen.mjs
 mobile/Kuro.apk
 mobile/android/keystore.properties
 mobile/android/local.properties

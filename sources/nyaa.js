@@ -11,11 +11,28 @@ const UNITS = { B: 1, KiB: 1024, MiB: 1024 ** 2, GiB: 1024 ** 3, TiB: 1024 ** 4 
 const tag = (item, name) => (new RegExp(`<${name}>([\\s\\S]*?)</${name}>`).exec(item)?.[1] || '').trim()
 const decode = s => s.replace(/<!\[CDATA\[|\]\]>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
 
+// fetch where it exists; plain https otherwise (stripped-down Node builds, e.g. on Android)
+async function getText (url) {
+  const headers = { 'User-Agent': 'Mozilla/5.0 Kuro' }
+  if (globalThis.fetch) {
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(15000) })
+    return res.ok ? res.text() : ''
+  }
+  const https = await import('node:https')
+  return new Promise(resolve => {
+    const req = https.get(url, { headers, timeout: 15000 }, res => {
+      if (res.statusCode !== 200) { res.resume(); return resolve('') }
+      let body = ''; res.setEncoding('utf8')
+      res.on('data', c => { body += c }); res.on('end', () => resolve(body))
+    })
+    req.on('timeout', () => req.destroy(new Error('timeout')))
+    req.on('error', () => resolve(''))
+  })
+}
+
 async function rss (q) {
-  const url = `https://nyaa.si/?page=rss&c=1_2&f=0&q=${encodeURIComponent(q)}`
-  const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 Kuro' }, signal: AbortSignal.timeout(15000) })
-  if (!res.ok) return []
-  const xml = await res.text()
+  const xml = await getText(`https://nyaa.si/?page=rss&c=1_2&f=0&q=${encodeURIComponent(q)}`)
+  if (!xml) return []
   return xml.split('<item>').slice(1).map(item => {
     const [, num, unit] = /([\d.]+)\s*(\w+)/.exec(tag(item, 'nyaa:size')) || []
     return {
@@ -63,7 +80,8 @@ export default {
     const seen = new Set()
     const singles = []; const batches = []
     for (const t of titles.slice(0, 3)) {
-      const name = t.replace(/[^\p{L}\p{N}\s'!.-]/gu, ' ').replace(/\s+/g, ' ').trim()
+      // no \p{L}: Android's Node is built without Unicode property support. Keep letters/digits (incl. non-ASCII) and a little punctuation.
+      const name = t.replace(/[^\w\s'!.\-À-￿]/g, ' ').replace(/\s+/g, ' ').trim()
       if (!name) continue
       const found = single
         ? await rss(name)

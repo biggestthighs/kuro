@@ -94,7 +94,7 @@ window.kuro = {
 // Android back button: close whatever is on top, then go back, then leave the app
 App.addListener('backButton', () => {
   const visible = sel => { const el = document.querySelector(sel); return el && !el.hidden }
-  const esc = () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  const esc = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   if (visible('#modal')) { document.querySelector('#modal').hidden = true; return }
   if (visible('#dock')) { document.querySelector('#dock').hidden = true; return }
   if (visible('#player')) return esc()

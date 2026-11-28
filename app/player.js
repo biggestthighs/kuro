@@ -24,9 +24,11 @@ export async function watch (c) {
       if (!info) return close()
       return playInfo(info, s)
     }
-    const installed = (await kuro.sources.list()).filter(x => !x.error)
+    const all = await kuro.sources.list()
+    const installed = all.filter(x => !x.error)
     if (!installed.length) {
-      return fail('No sources installed', 'Kuro ships without torrent sources. Add a source plugin in Settings, or use Open to stream a magnet link or file.', [['settings', 'Settings'], ['close', 'Back']])
+      const broken = all.filter(x => x.error).map(x => `${x.name}: ${x.error}`).join(' · ')
+      return fail(broken ? 'Sources failed to load' : 'No sources installed', broken || 'Add a source plugin in Settings, or use Open to stream a magnet link or file.', [['settings', 'Settings'], ['close', 'Back']])
     }
     status('Searching sources', `${title(c.media)} · Episode ${c.episode}`)
     ctx.results = await kuro.sources.search(query(c.media, c.episode))
