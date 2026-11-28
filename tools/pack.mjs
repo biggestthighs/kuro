@@ -3,6 +3,7 @@
 import { packager } from '@electron/packager'
 
 const isPublic = process.argv.includes('--public')
+const outArg = process.argv.find(a => a.startsWith('--out='))?.slice(6) // e.g. while the normal build is running
 export const THIRD_PARTY_ART = /^\/app\/themes\/assets\/(femboy-(logo|sticker|polaroid)|catboy-(logo|sticker)|boykisser-[\w-]+)\.\w+$/
 
 const [path] = await packager({
@@ -12,10 +13,10 @@ const [path] = await packager({
   platform: 'win32',
   arch: 'x64',
   icon: 'build/icon.ico',
-  out: isPublic ? 'dist-public' : 'release',
+  out: outArg || (isPublic ? 'dist-public' : 'release'),
   overwrite: true,
   asar: { unpack: '**/*.node' },
-  ignore: [/^\/(release|dist-public|tools|build|docs)($|\/)/, /^\/test\.js$/, /^\/README\.md$/, ...(isPublic ? [THIRD_PARTY_ART] : [])],
+  ignore: [/^\/(release[\w-]*|dist-public|tools|build|docs|mobile)($|\/)/, /^\/test\.js$/, /^\/README\.md$/, ...(isPublic ? [THIRD_PARTY_ART] : [])],
   win32metadata: { CompanyName: 'Kuro', FileDescription: 'Kuro', ProductName: 'Kuro', InternalName: 'Kuro', OriginalFilename: 'Kuro.exe' }
 })
 console.log('built', path)

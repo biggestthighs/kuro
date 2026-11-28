@@ -4,38 +4,17 @@ import fs from 'node:fs'
 import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createEngine, pickFile } from './server.js'
+import { listThemes as readThemes, createSources } from './shared.js'
 
 if (process.env.KURO_PROFILE) app.setPath('userData', process.env.KURO_PROFILE) // dev: run a second instance (party tests)
 const here = path.dirname(fileURLToPath(import.meta.url))
 const appDir = path.join(here, 'app')
-const sourcesDir = path.join(app.getPath('userData'), 'sources')
-fs.mkdirSync(sourcesDir, { recursive: true })
-if (!fs.existsSync(path.join(sourcesDir, 'package.json'))) fs.writeFileSync(path.join(sourcesDir, 'package.json'), '{ "type": "module" }\n')
 const themesDir = path.join(app.getPath('userData'), 'themes')
 fs.mkdirSync(path.join(themesDir, 'assets'), { recursive: true })
-
-// Themes are plain CSS (no code). User themes also get remote url()/@import stripped so they can't phone home.
-function listThemes () {
-  const out = []
-  for (const [dir, builtin] of [[path.join(appDir, 'themes'), true], [themesDir, false]]) {
-    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
-      let css = fs.readFileSync(path.join(dir, f), 'utf8')
-      if (!builtin) css = css.replace(/@import[^;]*;/gi, '').replace(/url\(\s*(['"]?)(?!data:)[^)]*\)/gi, 'none')
-      const meta = k => (new RegExp(`@${k}\\s+([^\\n*]+)`).exec(css)?.[1] || '').trim()
-      out.push({
-        id: (builtin ? '' : 'user:') + f.slice(0, -4),
-        name: meta('name') || f.slice(0, -4),
-        description: meta('description'),
-        colors: meta('colors').split(/\s+/).filter(c => /^#[0-9a-f]{3,8}$/i.test(c)).slice(0, 4),
-        order: Number(meta('order')) || 99,
-        effect: meta('effect'),
-        logo: /^(themes\/assets\/[\w.-]+|logo\.svg)$/.test(meta('logo')) ? meta('logo') : '',
-        css
-      })
-    }
-  }
-  return out.sort((a, b) => a.order - b.order)
-}
+const listThemes = () => readThemes(path.join(appDir, 'themes'), themesDir)
+// bundled sources (sources/ in the repo) are copied into the user's folder on first run
+const sources = createSources(path.join(app.getPath('userData'), 'sources'), path.join(here, 'sources'))
+const sourcesDir = sources.dir
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'kuro', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }])
 
@@ -45,51 +24,12 @@ const engine = createEngine({
   onSubs: msg => win?.webContents.send('subs', msg)
 })
 
-// ---- source plugins: user-installed ESM files in <userData>/sources ----
-let sources = []
-async function loadSources () {
-  const files = fs.readdirSync(sourcesDir).filter(f => /\.m?js$/.test(f))
-  sources = []
-  for (const f of files) {
-    try {
-      const url = pathToFileURL(path.join(sourcesDir, f)).href + '?v=' + Date.now() // bust import cache on reload
-      const mod = (await import(url)).default
-      if (typeof mod?.search !== 'function') throw new Error('missing search()')
-      sources.push({ file: f, name: String(mod.name || f), search: mod.search })
-    } catch (e) {
-      sources.push({ file: f, name: f, error: e.message })
-    }
-  }
-  return sources.map(({ file, name, error }) => ({ file, name, error }))
-}
-
-async function searchSources (query) {
-  const results = await Promise.all(sources.filter(s => s.search).map(async s => {
-    try {
-      const list = await Promise.race([s.search(query), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))])
-      return (Array.isArray(list) ? list : []).filter(r => r && typeof r.link === 'string').map(r => ({
-        title: String(r.title || r.link).slice(0, 300),
-        link: r.link,
-        seeders: Number(r.seeders) || 0,
-        leechers: Number(r.leechers) || 0,
-        size: Number(r.size) || 0,
-        date: r.date ? String(r.date) : '',
-        source: s.name
-      }))
-    } catch (e) {
-      console.warn(`[source ${s.name}]`, e.message)
-      return []
-    }
-  }))
-  return results.flat().sort((a, b) => b.seeders - a.seeders)
-}
-
 // ---- IPC ----
 ipcMain.handle('themes:list', () => listThemes())
 ipcMain.handle('themes:open', () => shell.openPath(themesDir))
-ipcMain.handle('sources:list', () => loadSources())
+ipcMain.handle('sources:list', () => sources.list())
 ipcMain.handle('sources:open', () => shell.openPath(sourcesDir))
-ipcMain.handle('sources:search', (_, q) => searchSources(q))
+ipcMain.handle('sources:search', (_, q) => sources.search(q))
 ipcMain.handle('torrent:add', (_, link) => engine.add(String(link)))
 ipcMain.handle('torrent:url', (_, hash, index) => engine.streamUrl(String(hash), Number(index)))
 ipcMain.handle('torrent:pick', (_, files, ep) => pickFile(files, ep)?.index ?? null)
@@ -160,7 +100,7 @@ app.whenReady().then(async () => {
     ['fullscreen', 'local-fonts', 'clipboard-sanitized-write'].includes(perm) ||
     (perm === 'media' && details.mediaTypes?.length > 0 && details.mediaTypes.every(t => t === 'audio'))
   ))
-  await loadSources()
+  await sources.list()
   createWindow()
 })
 

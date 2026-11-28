@@ -1,14 +1,13 @@
 node_modules/
-release/
+release*/
 dist-public/
 app/vendor/
 *.log
 
-# Third-party character art used by the Femboy / Catboy / Boykisser themes.
-# Not redistributed: drop your own files with these names into %APPDATA%\kuro\themes\assets.
-app/themes/assets/femboy-logo.png
-app/themes/assets/femboy-sticker.png
-app/themes/assets/femboy-polaroid.jpg
-app/themes/assets/catboy-logo.png
-app/themes/assets/catboy-sticker.png
-app/themes/assets/boykisser-*.gif
+# Android build outputs and machine-specific / secret files
+mobile/www/
+mobile/Kuro.apk
+mobile/android/keystore.properties
+mobile/android/local.properties
+*.jks
+*.keystore

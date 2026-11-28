@@ -1,0 +1,76 @@
+// Electron-free pieces shared by the desktop app (main.js) and the Android Node process (mobile/src/node-main.mjs).
+import path from 'node:path'
+import fs from 'node:fs'
+import { pathToFileURL } from 'node:url'
+
+// Themes are plain CSS (no code). User themes also get remote url()/@import stripped so they can't phone home.
+export function listThemes (builtinDir, userDir) {
+  const out = []
+  for (const [dir, builtin] of [[builtinDir, true], [userDir, false]]) {
+    if (!dir || !fs.existsSync(dir)) continue
+    for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.css'))) {
+      let css = fs.readFileSync(path.join(dir, f), 'utf8')
+      if (!builtin) css = css.replace(/@import[^;]*;/gi, '').replace(/url\(\s*(['"]?)(?!data:)[^)]*\)/gi, 'none')
+      const meta = k => (new RegExp(`@${k}\\s+([^\\n*]+)`).exec(css)?.[1] || '').trim()
+      out.push({
+        id: (builtin ? '' : 'user:') + f.slice(0, -4),
+        name: meta('name') || f.slice(0, -4),
+        description: meta('description'),
+        colors: meta('colors').split(/\s+/).filter(c => /^#[0-9a-f]{3,8}$/i.test(c)).slice(0, 4),
+        order: Number(meta('order')) || 99,
+        effect: meta('effect'),
+        logo: /^(themes\/assets\/[\w.-]+|logo\.svg)$/.test(meta('logo')) ? meta('logo') : '',
+        css
+      })
+    }
+  }
+  return out.sort((a, b) => a.order - b.order)
+}
+
+// Source plugins: ESM files in `dir`. Bundled defaults are copied in once (never over the user's own edits).
+export function createSources (dir, bundledDir) {
+  fs.mkdirSync(dir, { recursive: true })
+  if (!fs.existsSync(path.join(dir, 'package.json'))) fs.writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n')
+  if (bundledDir && fs.existsSync(bundledDir)) {
+    for (const f of fs.readdirSync(bundledDir).filter(f => /\.m?js$/.test(f))) {
+      if (!fs.existsSync(path.join(dir, f))) fs.copyFileSync(path.join(bundledDir, f), path.join(dir, f))
+    }
+  }
+  let sources = []
+  async function list () {
+    const next = [] // built locally: overlapping list() calls must not interleave into one array
+    for (const f of fs.readdirSync(dir).filter(f => /\.m?js$/.test(f))) {
+      try {
+        const url = pathToFileURL(path.join(dir, f)).href + '?v=' + Date.now() // bust import cache on reload
+        const mod = (await import(url)).default
+        if (typeof mod?.search !== 'function') throw new Error('missing search()')
+        next.push({ file: f, name: String(mod.name || f), search: mod.search })
+      } catch (e) {
+        next.push({ file: f, name: f, error: e.message })
+      }
+    }
+    sources = next
+    return sources.map(({ file, name, error }) => ({ file, name, error }))
+  }
+  async function search (query) {
+    const results = await Promise.all(sources.filter(s => s.search).map(async s => {
+      try {
+        const found = await Promise.race([s.search(query), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 20000))])
+        return (Array.isArray(found) ? found : []).filter(r => r && typeof r.link === 'string').map(r => ({
+          title: String(r.title || r.link).slice(0, 300),
+          link: r.link,
+          seeders: Number(r.seeders) || 0,
+          leechers: Number(r.leechers) || 0,
+          size: Number(r.size) || 0,
+          date: r.date ? String(r.date) : '',
+          source: s.name
+        }))
+      } catch (e) {
+        console.warn(`[source ${s.name}]`, e.message)
+        return []
+      }
+    }))
+    return results.flat().sort((a, b) => b.seeders - a.seeders)
+  }
+  return { dir, list, search }
+}

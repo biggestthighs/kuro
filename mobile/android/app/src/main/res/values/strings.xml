@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Kuro</string>
+    <string name="title_activity_main">Kuro</string>
+    <string name="package_name">app.kuro.anime</string>
+    <string name="custom_url_scheme">app.kuro.anime</string>
+</resources>

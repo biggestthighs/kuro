@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-21 -24 555 555">
+  <!-- Android adaptive-icon foreground: the Kuro cat alone, centred in the 66% safe zone -->
+  <path d="M112 104 L198 184 Q256 166 318 182 L398 92 Q418 206 410 262 Q406 404 256 414 Q104 404 102 262 Q96 208 112 104 Z" fill="#f4f1ee"/>
+  <path d="M136 146 L178 188 Q160 196 146 208 Q136 176 136 146 Z" fill="#ffb3cf"/>
+  <path d="M376 136 L338 184 Q356 192 368 204 Q378 170 376 136 Z" fill="#ffb3cf"/>
+  <ellipse cx="196" cy="274" rx="19" ry="25" fill="#0b0b0d"/>
+  <circle cx="203" cy="264" r="6" fill="#fff"/>
+  <path d="M290 280 Q313 258 338 278" fill="none" stroke="#0b0b0d" stroke-width="13" stroke-linecap="round"/>
+  <path d="M240 314 Q238 306 246 309 L278 326 Q285 331 278 336 L246 352 Q238 356 240 347 Z" fill="#ff6fa5"/>
+  <path d="M150 318 l14 -8 M164 324 l14 -8" stroke="#ff8fb8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M338 318 l14 -8 M352 324 l14 -8" stroke="#ff8fb8" stroke-width="7" stroke-linecap="round"/>
+</svg>

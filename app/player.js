@@ -120,7 +120,7 @@ function close () {
   subs.reset(null)
   clearInterval(statsTimer)
   hidePanel()
-  if (document.fullscreenElement) document.exitFullscreen()
+  if (isFull()) fullscreen()
   P.hidden = true
   ctx = {}
   kuro.torrent.stop()
@@ -293,7 +293,10 @@ function syncSeek (ratio) {
 const toggle = () => (video.paused ? video.play().catch(() => {}) : video.pause())
 const seekBy = s => { video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + s)) }
 // whole page goes fullscreen so the party dock and reactions stay visible over the video
-const fullscreen = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+// Android supplies kuro.fullscreen (landscape lock + hidden system bars)
+const isFull = () => !!document.fullscreenElement || document.documentElement.classList.contains('fs')
+const fullscreen = () => (kuro.fullscreen ? kuro.fullscreen(!isFull()) : document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
+const touch = matchMedia('(hover: none)').matches
 
 $('#p-close').onclick = close
 $('#p-play').onclick = toggle
@@ -304,9 +307,26 @@ $('#p-cc').onclick = () => (panel.hidden || !panel.querySelector('[data-sub]') ?
 $('#p-src').onclick = () => (panel.hidden || !panel.querySelector('[data-res]') ? showSources() : hidePanel())
 $('#p-mute').onclick = () => { video.muted = !video.muted }
 $('#p-vol').oninput = e => { video.muted = false; video.volume = Number(e.target.value); settings.set('volume', video.volume) }
-$('#stage').onclick = () => (!panel.hidden ? hidePanel() : P.classList.contains('guest') || toggle())
-$('#stage').ondblclick = fullscreen
-document.addEventListener('fullscreenchange', () => $('#p-fs use').setAttribute('href', document.fullscreenElement ? '#i-unfull' : '#i-full'))
+if (!touch) {
+  $('#stage').onclick = () => (!panel.hidden ? hidePanel() : P.classList.contains('guest') || toggle())
+  $('#stage').ondblclick = fullscreen
+} else {
+  // phones: tap shows/hides the controls, double-tap the left/right half skips 10 s (like most mobile players)
+  let lastTap = 0; let tapTimer
+  $('#stage').onclick = e => {
+    if (!panel.hidden) return hidePanel()
+    const now = Date.now()
+    if (now - lastTap < 300 && !P.classList.contains('guest')) {
+      clearTimeout(tapTimer); lastTap = 0
+      const left = e.clientX < innerWidth / 2
+      seekBy(left ? -10 : 10); toast(left ? '« 10s' : '10s »', 700)
+      return
+    }
+    lastTap = now
+    tapTimer = setTimeout(() => (P.classList.contains('idle') ? wake() : P.classList.add('idle')), 260)
+  }
+}
+document.addEventListener('fullscreenchange', () => $('#p-fs use').setAttribute('href', isFull() ? '#i-unfull' : '#i-full'))
 
 const seek = $('#seek')
 const ratioAt = e => { const r = seek.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) }
@@ -323,7 +343,8 @@ function wake () {
   clearTimeout(idleTimer)
   idleTimer = setTimeout(() => { if (!video.paused && panel.hidden && !st.classList.contains('err')) P.classList.add('idle') }, 2600)
 }
-P.addEventListener('pointermove', wake)
+P.addEventListener('pointermove', e => { if (e.pointerType !== 'touch') wake() })
+P.addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && !e.target.closest('#stage')) wake() })
 
 document.addEventListener('keydown', e => {
   if (P.hidden || e.target.matches('input:not([type=range]), textarea')) return
@@ -333,7 +354,7 @@ document.addEventListener('keydown', e => {
     arrowleft: () => seekBy(-5), arrowright: () => seekBy(5), j: () => seekBy(-10), l: () => seekBy(10),
     arrowup: () => { video.volume = Math.min(1, video.volume + 0.05); settings.set('volume', video.volume) },
     arrowdown: () => { video.volume = Math.max(0, video.volume - 0.05); settings.set('volume', video.volume) },
-    escape: () => (!panel.hidden ? hidePanel() : document.fullscreenElement ? document.exitFullscreen() : close())
+    escape: () => (!panel.hidden ? hidePanel() : isFull() ? fullscreen() : close())
   }
   if (P.classList.contains('guest') && !['f', 'm', 'arrowup', 'arrowdown', 'escape'].includes(k)) return // host controls playback
   if (acts[k]) { e.preventDefault(); acts[k](); wake() }
