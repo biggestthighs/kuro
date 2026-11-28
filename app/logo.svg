@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b1b20"/>
+      <stop offset="1" stop-color="#050506"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="118" fill="url(#tile)"/>
+  <rect x="17.5" y="17.5" width="477" height="477" rx="116.5" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="3"/>
+  <!-- cat head: slightly uneven ears so it reads hand-drawn -->
+  <path d="M112 104 L198 184 Q256 166 318 182 L398 92 Q418 206 410 262 Q406 404 256 414 Q104 404 102 262 Q96 208 112 104 Z" fill="#f4f1ee"/>
+  <path d="M136 146 L178 188 Q160 196 146 208 Q136 176 136 146 Z" fill="#ffb3cf"/>
+  <path d="M376 136 L338 184 Q356 192 368 204 Q378 170 376 136 Z" fill="#ffb3cf"/>
+  <!-- open eye + wink -->
+  <ellipse cx="196" cy="274" rx="19" ry="25" fill="#0b0b0d"/>
+  <circle cx="203" cy="264" r="6" fill="#fff"/>
+  <path d="M290 280 Q313 258 338 278" fill="none" stroke="#0b0b0d" stroke-width="13" stroke-linecap="round"/>
+  <!-- play-button nose -->
+  <path d="M240 314 Q238 306 246 309 L278 326 Q285 331 278 336 L246 352 Q238 356 240 347 Z" fill="#ff6fa5"/>
+  <!-- blush -->
+  <path d="M150 318 l14 -8 M164 324 l14 -8" stroke="#ff8fb8" stroke-width="7" stroke-linecap="round"/>
+  <path d="M338 318 l14 -8 M352 324 l14 -8" stroke="#ff8fb8" stroke-width="7" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,23 @@
+/*
+@name Aurora
+@order 6
+@description Deep night with a slow teal and violet aurora along the top
+@colors #8ef0d0 #9b7bff #04131a
+*/
+:root {
+  --bg: #030508;
+  --s1: #080c12; --s2: #0e1420; --s3: #151d2b;
+  --line: rgba(142, 240, 208, .08); --line2: rgba(142, 240, 208, .15);
+  --text: #eefcf7; --muted: #8aa0a6; --dim: #506066;
+  --accent: #8ef0d0; --on-accent: #032018; --glow: rgba(120, 240, 200, .5);
+}
+body::before {
+  content: ""; position: fixed; inset: -20vh -10vw auto; height: 70vh; pointer-events: none; filter: blur(60px); opacity: .32;
+  background: radial-gradient(40% 60% at 25% 40%, #2fe3b0, transparent 70%), radial-gradient(35% 55% at 60% 30%, #7b5cff, transparent 70%), radial-gradient(30% 50% at 85% 50%, #2a8cff, transparent 70%);
+  animation: aurora 26s ease-in-out infinite alternate;
+}
+@keyframes aurora { 50% { transform: translateX(6vw) scaleY(1.2); filter: blur(60px) hue-rotate(25deg); } to { transform: translateX(-4vw) scaleY(.9); filter: blur(70px) hue-rotate(-15deg); } }
+.btn.primary { background: linear-gradient(120deg, #8ef0d0, #9b7bff); border-color: transparent; }
+.nav-ind, .seek-fill, .hero-dots button.on { background: linear-gradient(90deg, #8ef0d0, #9b7bff); }
+.hero-kicker { color: #8ef0d0; }
+.side .logo { color: #8ef0d0; }

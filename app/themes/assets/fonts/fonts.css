@@ -1,0 +1,13 @@
+/* Fonts: Google Fonts, SIL Open Font License 1.1. Latin subsets only. */
+@font-face { font-family: 'Fredoka'; font-weight: 500; font-display: swap; src: url('Fredoka-500.woff2') format('woff2'); }
+@font-face { font-family: 'Fredoka'; font-weight: 700; font-display: swap; src: url('Fredoka-700.woff2') format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('Caveat-600.woff2') format('woff2'); }
+@font-face { font-family: 'Caveat'; font-weight: 700; font-display: swap; src: url('Caveat-700.woff2') format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 600; font-display: swap; src: url('Baloo2-600.woff2') format('woff2'); }
+@font-face { font-family: 'Baloo 2'; font-weight: 800; font-display: swap; src: url('Baloo2-800.woff2') format('woff2'); }
+@font-face { font-family: 'Gochi Hand'; font-weight: 400; font-display: swap; src: url('GochiHand-400.woff2') format('woff2'); }
+@font-face { font-family: 'Klee One'; font-weight: 400; font-display: swap; src: url('KleeOne-400.woff2') format('woff2'); }
+@font-face { font-family: 'Klee One'; font-weight: 600; font-display: swap; src: url('KleeOne-600.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 500; font-display: swap; src: url('Nunito-500.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 700; font-display: swap; src: url('Nunito-700.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url('Nunito-800.woff2') format('woff2'); }

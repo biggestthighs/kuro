@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300">
+  <defs>
+    <g id="f">
+      <g fill="#ffd3df" stroke="#f4a9bf" stroke-width="1">
+        <path d="M0 0 C-9 -6 -10 -20 -3 -25 L0 -21 L3 -25 C10 -20 9 -6 0 0Z"/>
+        <path d="M0 0 C-9 -6 -10 -20 -3 -25 L0 -21 L3 -25 C10 -20 9 -6 0 0Z" transform="rotate(72)"/>
+        <path d="M0 0 C-9 -6 -10 -20 -3 -25 L0 -21 L3 -25 C10 -20 9 -6 0 0Z" transform="rotate(144)"/>
+        <path d="M0 0 C-9 -6 -10 -20 -3 -25 L0 -21 L3 -25 C10 -20 9 -6 0 0Z" transform="rotate(216)"/>
+        <path d="M0 0 C-9 -6 -10 -20 -3 -25 L0 -21 L3 -25 C10 -20 9 -6 0 0Z" transform="rotate(288)"/>
+      </g>
+      <circle r="5" fill="#e8708f"/>
+      <g stroke="#c9496b" stroke-width="1.2" stroke-linecap="round"><path d="M0 0 l0 -9 M0 0 l8 -4 M0 0 l6 7 M0 0 l-6 7 M0 0 l-8 -4"/></g>
+    </g>
+  </defs>
+  <!-- branch -->
+  <path d="M420 18 C 360 30, 330 46, 290 70 S 220 120, 170 128 S 90 150, 40 196" fill="none" stroke="#3b2522" stroke-width="9" stroke-linecap="round"/>
+  <path d="M300 64 C 296 96, 280 120, 262 150" fill="none" stroke="#3b2522" stroke-width="5" stroke-linecap="round"/>
+  <path d="M186 125 C 200 150, 204 176, 198 206" fill="none" stroke="#3b2522" stroke-width="4" stroke-linecap="round"/>
+  <path d="M110 150 C 104 130, 94 118, 80 110" fill="none" stroke="#3b2522" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- blossoms -->
+  <use href="#f" transform="translate(262 152) rotate(10)"/>
+  <use href="#f" transform="translate(330 44) rotate(-20) scale(.9)"/>
+  <use href="#f" transform="translate(198 206) rotate(35) scale(1.1)"/>
+  <use href="#f" transform="translate(150 132) rotate(-10) scale(.8)"/>
+  <use href="#f" transform="translate(78 108) rotate(50) scale(.75)"/>
+  <use href="#f" transform="translate(44 196) rotate(15) scale(.95)"/>
+  <use href="#f" transform="translate(240 102) rotate(60) scale(.7)"/>
+  <!-- buds -->
+  <ellipse cx="370" cy="40" rx="5" ry="8" fill="#f4a9bf" transform="rotate(30 370 40)"/>
+  <ellipse cx="226" cy="132" rx="4" ry="7" fill="#f4a9bf" transform="rotate(-20 226 132)"/>
+  <ellipse cx="120" cy="164" rx="4" ry="6" fill="#ffd3df" transform="rotate(40 120 164)"/>
+</svg>

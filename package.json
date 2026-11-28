@@ -1,0 +1,27 @@
+{
+  "name": "kuro",
+  "productName": "Kuro",
+  "version": "0.2.0",
+  "description": "Local anime streaming client",
+  "type": "module",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build": "node build.js",
+    "start": "node build.js && electron .",
+    "dist": "node build.js && node tools/pack.mjs",
+    "dist:public": "node build.js && node tools/pack.mjs --public",
+    "test": "node test.js"
+  },
+  "dependencies": {
+    "matroska-subtitles": "^3.3.2",
+    "webtorrent": "^3.0.21"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0",
+    "esbuild": "^0.27.0",
+    "jassub": "^2.5.38",
+    "trystero": "^0.27.0"
+  }
+}

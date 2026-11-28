@@ -1,0 +1,70 @@
+/*
+@name Catboy
+@order 3
+@effect paws
+@logo themes/assets/catboy-logo.png
+@description Catppuccin Mocha colours, chunky type, ears on everything and paw prints wherever your mouse walks. nya
+@colors #cba6f7 #fab387 #11111b
+*/
+/* palette: Catppuccin Mocha (MIT), https://catppuccin.com/palette */
+:root {
+  --bg: #11111b;
+  --s1: #181825; --s2: #1e1e2e; --s3: #313244;
+  --line: rgba(205, 214, 244, .07); --line2: rgba(205, 214, 244, .13);
+  --text: #cdd6f4; --muted: #a6adc8; --dim: #6c7086;
+  --accent: #cba6f7; --on-accent: #1e1e2e; --glow: rgba(203, 166, 247, .5);
+  --font: "Nunito", "Segoe UI", sans-serif;
+  --font-display: "Baloo 2", "Nunito", sans-serif;
+  --radius: 18px;
+  --rainbow: linear-gradient(90deg, #fab387, #f38ba8, #f5c2e7, #cba6f7, #89b4fa, #89dceb, #a6e3a1, #f9e2af);
+  --sticker: drop-shadow(3px 0 0 #cdd6f4) drop-shadow(-3px 0 0 #cdd6f4) drop-shadow(0 3px 0 #cdd6f4) drop-shadow(0 -3px 0 #cdd6f4) drop-shadow(0 10px 14px rgba(0, 0, 0, .5));
+}
+body::before { content: ""; position: fixed; inset: 0; pointer-events: none; background: radial-gradient(60% 40% at 50% 0%, rgba(203, 166, 247, .09), transparent 70%); }
+/* the catppuccin.com rainbow strip */
+body::after { content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 4px; z-index: 30; background: var(--rainbow); pointer-events: none; }
+.loadbar { background: var(--rainbow); height: 3px; }
+
+.side .logo img { width: 44px; height: 44px; border-radius: 16px; content: url(themes/assets/catboy-logo.png); background: #f9e2af; border: 3px solid #cdd6f4; transform: rotate(5deg); }
+.side .logo { position: relative; }
+.side .logo::before, .side .logo::after { content: ""; position: absolute; top: -3px; width: 13px; height: 13px; background: #cdd6f4; clip-path: polygon(50% 0, 100% 100%, 0 100%); z-index: 1; }
+.side .logo::before { left: 4px; transform: rotate(-24deg); }
+.side .logo::after { right: 2px; transform: rotate(28deg); }
+.nav-ind { background: var(--rainbow); }
+
+h1, h2 { font-weight: 800; letter-spacing: 0; }
+.hero h1 { background: linear-gradient(100deg, #fe8f5a, #f38ba8 45%, #cba6f7); -webkit-background-clip: text; background-clip: text; color: transparent; line-height: 1.02; padding-bottom: 6px; }
+.hero-kicker { color: #f9e2af; font: 800 13px var(--font-display); }
+.hero-kicker::after { content: "  ·  nya~"; color: #f5c2e7; }
+.row h2::after, .section-title h2::after { content: " =^.^="; color: var(--dim); font-size: .8em; font-weight: 600; }
+.page-head h1 { font-size: 40px; }
+
+/* chunky pill buttons, each its own catppuccin colour */
+.btn { border-radius: 999px; border: 0; background: #313244; font-family: var(--font-display); font-weight: 800; font-size: 15px; }
+.btn.primary { background: linear-gradient(100deg, #fe8f5a, #f38ba8); color: #1e1e2e; }
+.hero .btn:not(.primary) { background: linear-gradient(100deg, #f5c2e7, #cba6f7); color: #1e1e2e; }
+.btn.sm:nth-of-type(2) { background: #89b4fa; color: #1e1e2e; }
+.chip { border: 0; background: #1e1e2e; color: #bac2de; }
+.chip.dim { background: rgba(203, 166, 247, .12); color: #cba6f7; }
+
+/* ears pop up behind posters on hover */
+.poster { border-radius: 18px; }
+.card { position: relative; isolation: isolate; }
+.card::before, .card::after { content: ""; position: absolute; z-index: -1; top: -12px; width: 36px; height: 36px; background: linear-gradient(#f5c2e7, #cba6f7); clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: 0; transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), opacity .25s; }
+.card::before { left: 13%; transform: translateY(20px) rotate(-16deg); }
+.card::after { right: 13%; transform: translateY(20px) rotate(16deg); }
+.card:hover::before { opacity: 1; transform: translateY(-5px) rotate(-16deg); }
+.card:hover::after { opacity: 1; transform: translateY(-5px) rotate(16deg); }
+.badge { background: rgba(17, 17, 27, .8); color: #f9e2af; }
+
+.hero-sticker { display: block; right: 6%; bottom: 60px; width: 200px; height: 320px; background: url(themes/assets/catboy-sticker.png) center bottom / contain no-repeat; filter: var(--sticker); transform: rotate(3deg); animation: cb-wave 4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes cb-wave { 0%, 100% { transform: rotate(3deg); } 45% { transform: rotate(-3deg) translateY(-6px); } }
+.hero-note { display: block; position: absolute; left: 0; top: -44px; font: 700 24px "Caveat", cursive; color: #f5c2e7; transform: rotate(-4deg); }
+.hero-note::before { content: "nya~ pick me pick me"; }
+
+.seek-thumb { background: #f9e2af; }
+.switch[aria-checked="true"] { background: linear-gradient(90deg, #cba6f7, #f5c2e7); }
+.spinner { border: 0; width: 110px; height: 110px; border-radius: 50%; background: url(themes/assets/catboy-logo.png) center / cover; border: 4px solid #cdd6f4; animation: cb-hop .7s cubic-bezier(.3, 0, .4, 1) infinite alternate; }
+@keyframes cb-hop { to { transform: translateY(-18px) rotate(6deg); } }
+[data-route="settings"] .corner-deco { display: block; right: 40px; bottom: 0; width: 230px; height: 360px; background: url(themes/assets/catboy-sticker.png) center bottom / contain no-repeat; filter: var(--sticker); transform: rotate(-4deg); }
+@media (max-width: 1250px) { [data-route="settings"] .corner-deco { display: none; } }
+::-webkit-scrollbar-thumb { background-color: rgba(203, 166, 247, .25); }
