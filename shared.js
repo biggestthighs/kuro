@@ -51,11 +51,17 @@ export function installBundled (dir, files) {
 }
 
 // Source plugins: ESM files in `dir`, plus the built-in ones from `bundledDir`.
+export function readBundledSources (dir) {
+  return Object.fromEntries(fs.readdirSync(dir)
+    .filter(file => /\.[cm]?js$/.test(file))
+    .map(file => [file, fs.readFileSync(path.join(dir, file), 'utf8')]))
+}
+
 export function createSources (dir, bundledDir) {
   fs.mkdirSync(dir, { recursive: true })
   if (!fs.existsSync(path.join(dir, 'package.json'))) fs.writeFileSync(path.join(dir, 'package.json'), '{ "type": "module" }\n')
   if (bundledDir && fs.existsSync(bundledDir)) {
-    installBundled(dir, Object.fromEntries(fs.readdirSync(bundledDir).filter(f => /\.m?js$/.test(f)).map(f => [f, fs.readFileSync(path.join(bundledDir, f), 'utf8')])))
+    installBundled(dir, readBundledSources(bundledDir))
   }
   let sources = []
   async function list () {
@@ -84,14 +90,27 @@ export function createSources (dir, bundledDir) {
           leechers: Number(r.leechers) || 0,
           size: Number(r.size) || 0,
           date: r.date ? String(r.date) : '',
-          source: s.name
+          source: typeof r.source === 'string' ? r.source.slice(0, 80) : s.name,
+          fileEpisode: Number.isSafeInteger(r.fileEpisode) && r.fileEpisode >= 0 ? r.fileEpisode : undefined
         }))
       } catch (e) {
         console.warn(`[source ${s.name}]`, e.message)
         return []
       }
     }))
-    return results.flat().sort((a, b) => b.seeders - a.seeders)
+    const hashes = new Map()
+    return results.flat().sort((a, b) => b.seeders - a.seeders).filter(result => {
+      if (!result.link.startsWith('magnet:?')) return true
+      const hash = new URLSearchParams(result.link.slice(8)).get('xt')?.toLowerCase()
+      if (!/^urn:btih:[a-f0-9]{40}$/.test(hash || '')) return true
+      const previous = hashes.get(hash)
+      if (previous) {
+        previous.fileEpisode ??= result.fileEpisode
+        return false
+      }
+      hashes.set(hash, result)
+      return true
+    })
   }
   return { dir, list, search }
 }

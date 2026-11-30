@@ -5,6 +5,7 @@ import os from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createEngine, pickFile } from './server.js'
 import { listThemes as readThemes, createSources } from './shared.js'
+import { createDiscordPresence } from './discord-presence.js'
 
 if (process.env.KURO_PROFILE) app.setPath('userData', process.env.KURO_PROFILE) // dev: run a second instance (party tests)
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -19,6 +20,7 @@ const sourcesDir = sources.dir
 protocol.registerSchemesAsPrivileged([{ scheme: 'kuro', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }])
 
 let win
+const presence = createDiscordPresence()
 const engine = createEngine({
   downloadDir: path.join(os.tmpdir(), 'kuro'),
   onSubs: msg => win?.webContents.send('subs', msg)
@@ -26,6 +28,12 @@ const engine = createEngine({
 
 // ---- IPC ----
 ipcMain.handle('themes:list', () => listThemes())
+ipcMain.handle('presence:update', (event, activity) => {
+  if (event.sender === win?.webContents && event.senderFrame === event.sender.mainFrame) presence.update(activity)
+})
+ipcMain.handle('presence:enabled', (event, enabled) => {
+  if (event.sender === win?.webContents && event.senderFrame === event.sender.mainFrame) presence.setEnabled(enabled)
+})
 ipcMain.handle('themes:open', () => shell.openPath(themesDir))
 ipcMain.handle('sources:list', () => sources.list())
 ipcMain.handle('sources:open', () => shell.openPath(sourcesDir))
@@ -105,6 +113,7 @@ app.whenReady().then(async () => {
 })
 
 app.on('window-all-closed', async () => {
+  presence.close()
   await engine.stop()
   await engine.close()
   app.quit()

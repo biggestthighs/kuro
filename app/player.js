@@ -5,11 +5,35 @@ const P = $('#player'); const video = $('#video'); const st = $('#p-status'); co
 let ctx = {} // { media, episode, results, result, infoHash, files, fileIndex }
 let session = 0
 let statsTimer, idleTimer, lastSave = 0
+let presenceStarted = false
+
+function updatePresence (paused = false) {
+  const media = ctx.media
+  // Manually opened files and streams do not carry AniList metadata.
+  let activity = presenceStarted ? { title: 'Watching anime', paused } : null
+  if (presenceStarted && media?.isAdult === false) {
+    const movie = media.format === 'MOVIE'
+    const names = [media.title?.romaji, media.title?.english, media.title?.userPreferred, ...(media.synonyms || [])]
+    const seasons = names.map(name => /\b(?:season\s*(\d+)|(\d+)(?:st|nd|rd|th)\s+season|s(\d+)(?=\b|e\d))/i.exec(name || ''))
+    const match = seasons.find(Boolean)
+    const episodeTitle = (media.streamingEpisodes || []).find(item =>
+      Number(/^(?:Episode|Ep\.?)\s*(\d+)\b/i.exec(item?.title)?.[1]) === ctx.episode
+    )?.title.replace(/^(?:Episode|Ep\.?)\s*\d+\s*[-:–—]?\s*/i, '')
+    const start = Math.round(Date.now() - video.currentTime * 1000 / video.playbackRate)
+    const end = start + Math.round(video.duration * 1000 / video.playbackRate)
+    activity = {
+      title: title(media), episode: ctx.episode, season: movie ? null : Number(match?.slice(1).find(Boolean) || 1),
+      episodeTitle, poster: media.coverImage?.extraLarge || media.coverImage?.large,
+      movie, paused, start, end
+    }
+  }
+  kuro.presence?.update(activity).catch(() => {})
+}
 
 // ---------------- flow ----------------
 const query = (m, ep) => ({
   titles: [...new Set([m.title.romaji, m.title.english, m.title.userPreferred, ...(m.synonyms || [])].filter(Boolean))],
-  episode: ep, anilistId: m.id, malId: m.idMal, episodes: m.episodes, format: m.format
+  episode: ep, anilistId: m.id, malId: m.idMal, episodes: m.episodes, format: m.format, isAdult: m.isAdult
 })
 
 export async function watch (c) {
@@ -33,7 +57,7 @@ export async function watch (c) {
     status('Searching sources', `${title(c.media)} · Episode ${c.episode}`)
     ctx.results = await kuro.sources.search(query(c.media, c.episode))
     if (s !== session) return
-    if (!ctx.results.length) return fail('No results', `None of your sources found episode ${c.episode}.`, [['close', 'Back']])
+    if (!ctx.results.length) return fail('No matching releases', `The installed sources returned no playable listings for episode ${c.episode}.`, [['retry', 'Retry'], ['settings', 'Sources settings'], ['close', 'Back']])
     if (!settings.get('autoplaySource')) { hideStatus(); return showSources() }
     return playResult(ctx.results[0], s)
   } catch (e) {
@@ -56,7 +80,7 @@ async function playInfo (info, s) {
   ctx.infoHash = info.infoHash; ctx.files = info.files
   ctx.magnet = info.magnet
   const forced = info.files[ctx.forceIndex]?.video ? ctx.forceIndex : null // watch-party guests follow the host's file
-  const idx = forced ?? await kuro.torrent.pick(info.files, ctx.episode ?? null)
+  const idx = forced ?? await kuro.torrent.pick(info.files, ctx.result?.fileEpisode ?? ctx.episode ?? null)
   if (s !== session) return
   if (idx == null) {
     if (!info.files.some(f => f.video)) return fail('No playable video', 'This torrent has no mkv/mp4/webm files.', [['sources', 'Other sources'], ['close', 'Back']])
@@ -71,6 +95,8 @@ async function playFile (idx) {
 }
 
 function load (url, name) {
+  presenceStarted = false
+  updatePresence()
   hidePanel()
   subs.reset(new URL(url).pathname.split('/').slice(2).join('/'))
   ctx.fileName = name
@@ -90,14 +116,21 @@ async function next () {
   const ep = ctx.episode + 1
   // batch torrent: next file is already here
   if (ctx.files?.filter(f => f.video).length > 1) {
-    const idx = await kuro.torrent.pick(ctx.files, ep)
-    if (idx != null) { ctx.episode = ep; return playFile(idx) }
+    const mapped = ctx.result?.fileEpisode == null ? ep : ctx.result.fileEpisode + 1
+    const idx = await kuro.torrent.pick(ctx.files, mapped)
+    if (idx != null) {
+      ctx.episode = ep
+      if (ctx.result?.fileEpisode != null) ctx.result = { ...ctx.result, fileEpisode: mapped }
+      return playFile(idx)
+    }
   }
   watch({ media: m, episode: ep })
 }
 
 // ---------------- UI shell ----------------
 function openUI (c) {
+  presenceStarted = false
+  updatePresence()
   hidePanel()
   if (P.hidden || ctx.media?.id !== c.media?.id) subs.reset(null)
   ctx = { media: c.media, episode: c.episode, forceIndex: c.fileIndex }
@@ -115,6 +148,8 @@ function openUI (c) {
 export { close as closePlayer }
 function close () {
   session++
+  presenceStarted = false
+  updatePresence()
   P.classList.remove('guest')
   window.dispatchEvent(new Event('kuro:close'))
   saveProgress(true)
@@ -143,6 +178,7 @@ $('#p-status-actions').onclick = e => {
   if (a === 'close') close()
   if (a === 'settings') { close(); location.hash = '#/settings' }
   if (a === 'sources') showSources()
+  if (a === 'retry' && ctx.media) watch({ media: ctx.media, episode: ctx.episode })
 }
 
 async function pollStats () {
@@ -262,14 +298,21 @@ video.addEventListener('loadedmetadata', () => {
   if (p && p.ep === ctx.episode && p.t > 20 && p.t / p.d < 0.92) { video.currentTime = p.t; toast(`Resumed at ${fmtTime(p.t)}`) }
 })
 video.addEventListener('waiting', () => { if (!video.paused) status('Buffering', $('#p-stats').textContent) })
-video.addEventListener('playing', hideStatus)
+video.addEventListener('playing', () => {
+  hideStatus()
+  presenceStarted = true
+  updatePresence()
+})
 video.addEventListener('canplay', () => { if (!st.classList.contains('err')) hideStatus() })
 video.addEventListener('error', () => {
   if (!video.getAttribute('src')) return
   fail("This video can't be played", 'Unsupported codec or container (for example AC3/DTS audio, or HEVC without hardware decoding). Try another release.', ctx.results?.length ? [['sources', 'Other sources'], ['close', 'Back']] : [['close', 'Back']])
 })
 video.addEventListener('play', syncPlay)
-video.addEventListener('pause', () => { syncPlay(); saveProgress(true); wake() })
+video.addEventListener('pause', () => { syncPlay(); saveProgress(true); wake(); updatePresence(true) })
+video.addEventListener('seeked', () => updatePresence(video.paused))
+video.addEventListener('ratechange', () => updatePresence(video.paused))
+video.addEventListener('ended', () => { presenceStarted = false; updatePresence() })
 video.addEventListener('ended', () => { saveProgress(true); if (settings.get('autoplayNext') && !P.classList.contains('guest')) next() })
 video.addEventListener('timeupdate', () => { syncSeek(); saveProgress() })
 video.addEventListener('progress', syncSeek)

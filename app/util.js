@@ -20,7 +20,7 @@ export const fmtBytes = b => {
 function read (k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
 function write (k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
 
-const DEFAULTS = { autoplaySource: true, autoplayNext: true, subLang: 'eng', volume: 1, party: true, theme: 'kuro', name: '', effects: true, adult: false }
+const DEFAULTS = { autoplaySource: true, autoplayNext: true, subLang: 'eng', volume: 1, party: true, theme: 'kuro', name: '', effects: true, adult: false, discordPresence: true }
 
 // Rebuild a magnet from its info hash + hostname trackers only. Drops web seeds / .torrent URLs (no arbitrary HTTP fetches)
 // and IP-literal or local trackers, so a watch-party host can't point your client at your LAN.
@@ -42,7 +42,7 @@ export function safeMagnet (m) {
   return out
 }
 export const settings = {
-  get: k => ({ ...DEFAULTS, ...read('kuro.settings', {}) })[k],
+  get: k => k === 'adult' && window.kuro?.mobile ? false : ({ ...DEFAULTS, ...read('kuro.settings', {}) })[k],
   set: (k, v) => write('kuro.settings', { ...read('kuro.settings', {}), [k]: v })
 }
 

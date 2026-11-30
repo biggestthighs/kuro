@@ -25,25 +25,23 @@ Everything runs on your own device. There's no Kuro server, no login and no trac
 
 ## Install
 
-Grab the files from the [latest release](../../releases/latest).
-
 ### Windows
-1. Download **`Kuro-win-x64.zip`**, unzip it anywhere, and run **`Kuro.exe`**.
+1. Download **`Kuro-win-x64.zip`** from the [Windows release](../../releases/tag/v0.3.0), unzip it anywhere, and run **`Kuro.exe`**.
 2. Windows SmartScreen may say it doesn't recognise the app, because it isn't code-signed. Click **More info → Run anyway**.
 
 ### Android
-1. On your phone, open this repo's **Releases** page in your browser. You need to be signed in to GitHub, since the repo is private.
+1. On your phone, open the [latest Android release](../../releases/latest) in your browser. Sign in with an account that has access to this private repo.
 2. Download **`Kuro.apk`** and open it.
 3. Android will ask to allow installing apps from your browser. Allow it, then tap **Install**.
 4. Updates install over the old version. Your history and settings stay.
 
-It runs on any 64-bit Android phone, which is basically every phone from the last several years.
+The APK supports ARM64 Android phones.
 
 ## First steps
 
 **1. Browse.** The home screen is ready to go. Search with the magnifier, and tap any show for its page and episodes.
 
-**2. Press an episode.** Kuro comes with a **Nyaa** source built in. It finds a release for that episode, prefers single-episode files, picks the right season, and skips releases Kuro can't play. Then playback starts. The layers button in the player switches to a different release.
+**2. Press an episode.** Kuro searches Nyaa, nekoBT, and Anime Tosho for standard anime listings. The layers button in the player lets you pick another release.
 
 **3. Or bring your own.** The link button takes a magnet link, an info hash or a `.torrent` file. On Windows you can also drag any video onto the window.
 
@@ -124,6 +122,7 @@ Go to **Settings → Content → 18+ content**. It's off by default, and turning
 A resume prompt, a next-episode button that reuses batch torrents, theme effects that pause while you watch, smooth transitions everywhere… try things.
 
 ## Android notes
+- The Android catalog shows standard anime titles.
 - The engine is the same as on Windows. Node.js runs inside the app (nodejs-mobile), so episodes stream on the phone itself with no PC needed.
 - Torrents connect to regular BitTorrent peers. WebRTC-only peers are skipped on Android, which rarely matters for anime releases.
 - Local video files play, but their embedded subtitles aren't extracted on Android. Torrents get full subtitles.
@@ -131,19 +130,19 @@ A resume prompt, a next-episode button that reuses batch torrents, theme effects
 
 ## Source plugins
 
-A source is one small JavaScript file (an ES module) in `%APPDATA%\kuro\sources` on Windows. The built-in one is `sources/nyaa.js` in this repo.
+A source is a JavaScript module in `%APPDATA%\kuro\sources` on Windows. Android and Windows bundle Nyaa, nekoBT, and Anime Tosho for standard anime listings.
 
 ```js
 export default {
   name: 'My Source',
-  // query: { titles: string[], episode: number, anilistId, malId, episodes, format }
+  // query: { titles: string[], episode: number, anilistId, malId, episodes, format, isAdult }
   async search (query) {
     return [{ title, link /* magnet, .torrent URL or info hash */, seeders, leechers, size /* bytes */, date }]
   }
 }
 ```
 
-Kuro asks every source at once, sorts the results by seeders, and plays the best one (you can turn that off in Settings). Plugins run with full access inside the app, so **only install sources you trust**.
+Kuro asks every source at once, sorts releases by seeders, and groups duplicate torrent hashes. Turn off autoplay in Settings to pick a release yourself. Plugins run with full access inside the app, so **only install sources you trust**.
 
 ## Build from source
 
