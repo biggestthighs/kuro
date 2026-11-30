@@ -42,7 +42,7 @@ export function safeMagnet (m) {
   return out
 }
 export const settings = {
-  get: k => k === 'adult' && window.kuro?.mobile ? false : ({ ...DEFAULTS, ...read('kuro.settings', {}) })[k],
+  get: k => ({ ...DEFAULTS, ...read('kuro.settings', {}) })[k],
   set: (k, v) => write('kuro.settings', { ...read('kuro.settings', {}), [k]: v })
 }
 

@@ -27,7 +27,7 @@ const sources = createSources(sourcesDir)
 const methods = {
   ping: () => 'pong',
   'sources.list': () => sources.list(),
-  'sources.search': q => q?.isAdult === false ? sources.search(q) : [],
+  'sources.search': q => sources.search(q),
   'torrent.add': link => engine.add(String(link)),
   'torrent.addData': b64 => engine.add(Buffer.from(String(b64), 'base64')),
   'torrent.url': (hash, index) => engine.streamUrl(String(hash), Number(index)),

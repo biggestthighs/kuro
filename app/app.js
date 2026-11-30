@@ -88,9 +88,7 @@ const views = {
 
   async anime (params, id) {
     const m = (await detailQuery(id)).Media
-    if (m.isAdult && !adultOn()) return kuro.mobile
-      ? '<div class="page"><div class="empty">This title is unavailable in the Android catalog.</div></div>'
-      : '<div class="page"><div class="empty">This title is 18+. Turn on 18+ content in Settings to see it.<br><br><a class="btn sm" href="#/settings">Settings</a></div></div>'
+    if (m.isAdult && !adultOn()) return '<div class="page"><div class="empty">This title is 18+. Turn on 18+ content in Settings to see it.<br><br><a class="btn sm" href="#/settings">Settings</a></div></div>'
     const aired = airedEps(m)
     const thumbs = {}
     for (const e of m.streamingEpisodes || []) { const n = /(?:Episode|Ep\.?)\s*(\d+)/i.exec(e.title)?.[1]; if (n && !thumbs[n]) thumbs[n] = e }
@@ -142,9 +140,9 @@ const views = {
     const sw = (k, label, sub) => `<div class="set"><div class="set-l"><b>${label}</b><span>${sub}</span></div><button class="switch" role="switch" data-set="${k}" aria-checked="${settings.get(k)}" aria-label="${label}"></button></div>`
     return `<div class="page"><div class="page-head"><h1>Settings</h1></div>
       ${await themeSettings()}
-      ${kuro.mobile ? '' : `<div class="set-group"><h2>Content</h2>
+      <div class="set-group"><h2>Content</h2>
         <div class="set"><div class="set-l"><b>18+ content</b><span>Show adult titles (hentai and other explicit anime) in browsing and search. Off by default.</span></div><button class="switch" role="switch" id="adult-switch" aria-checked="${adultOn()}" aria-label="18+ content"></button></div>
-      </div>`}
+      </div>
       <div class="set-group"><h2>Plugins</h2>
         ${sw('party', 'Watch party', 'Rooms with codes, host-controlled sync, suggestions, chat, reactions and voice')}
       </div>
