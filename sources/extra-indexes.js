@@ -101,7 +101,6 @@ async function tosho ({ titles = [], episode }, single) {
 export default {
   name: 'nekoBT + Anime Tosho',
   async search (query) {
-    if (query.isAdult !== false) return []
     const single = query.format === 'MOVIE' || query.episodes === 1
     const results = await Promise.allSettled([neko(query, single), tosho(query, single)])
     const unique = new Map()

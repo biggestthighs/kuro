@@ -74,4 +74,13 @@ export function modal (html) {
 }
 
 // episodes available to watch: total if finished, else last aired
-export const airedEps = m => m.nextAiringEpisode ? m.nextAiringEpisode.episode - 1 : (m.episodes || m.streamingEpisodes?.length || 1)
+// Can a device with decoder support `can` ({ hevc, hevc10, av1, hi10 }) play this release? Codec guessed from its name.
+export function codecOk (name, can) {
+  const ten = /10[\s-]?bits?|hi10|main\s?10/i.test(name)
+  if (/\bav1\b/i.test(name)) return can.av1
+  if (/hevc|x265|h\.?265/i.test(name)) return ten ? can.hevc10 : can.hevc
+  if (/hi10/i.test(name) || (ten && /x264|h\.?264|\bavc\b/i.test(name))) return can.hi10
+  return true
+}
+
+export const airedEps =m => m.nextAiringEpisode ? m.nextAiringEpisode.episode - 1 : (m.episodes || m.streamingEpisodes?.length || 1)

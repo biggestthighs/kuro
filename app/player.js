@@ -1,5 +1,5 @@
 import JASSUB from './vendor/jassub.js'
-import { $, esc, icon, title, fmtTime, fmtBytes, settings, progress, toast, airedEps } from './util.js'
+import { $, esc, icon, title, fmtTime, fmtBytes, settings, progress, toast, airedEps, codecOk } from './util.js'
 
 const P = $('#player'); const video = $('#video'); const st = $('#p-status'); const panel = $('#p-panel')
 let ctx = {} // { media, episode, results, result, infoHash, files, fileIndex }
@@ -30,6 +30,22 @@ function updatePresence (paused = false) {
   kuro.presence?.update(activity).catch(() => {})
 }
 
+// ---------------- codec support ----------------
+// Phones' WebView decoders often lack HEVC 10-bit / Hi10P (audio plays over a black picture), so ask this device
+// and move releases it can't decode to the end. The codec is guessed from the release name.
+const probe = c => { try { return MediaSource.isTypeSupported(`video/mp4; codecs="${c}"`) } catch { return true } }
+const CAN = { hevc: probe('hvc1.1.6.L120.90'), hevc10: probe('hvc1.2.4.L120.90'), av1: probe('av01.0.08M.10'), hi10: probe('avc1.6E0028') }
+const rank = list => list.map(r => ({ ...r, ok: codecOk(r.title, CAN) })).sort((a, b) => b.ok - a.ok) // stable: seeders order kept
+
+// After a failure, play the next untried source (up to 4 in total) instead of stopping.
+function fallback (text, sub) {
+  const r = settings.get('autoplaySource') && !P.classList.contains('guest') && ctx.tried?.size < 4 && ctx.results?.find(x => !ctx.tried.has(x))
+  if (!r) return fail(text, sub, ctx.results?.length ? [['sources', 'Other sources'], ['close', 'Back']] : [['close', 'Back']])
+  toast(`${text}. Trying another source`)
+  video.pause(); video.removeAttribute('src'); video.load()
+  playResult(r)
+}
+
 // ---------------- flow ----------------
 const query = (m, ep) => ({
   titles: [...new Set([m.title.romaji, m.title.english, m.title.userPreferred, ...(m.synonyms || [])].filter(Boolean))],
@@ -55,7 +71,7 @@ export async function watch (c) {
       return fail(broken ? 'Sources failed to load' : 'No sources installed', broken || 'Add a source plugin in Settings, or use Open to stream a magnet link or file.', [['settings', 'Settings'], ['close', 'Back']])
     }
     status('Searching sources', `${title(c.media)} · Episode ${c.episode}`)
-    ctx.results = await kuro.sources.search(query(c.media, c.episode))
+    ctx.results = rank(await kuro.sources.search(query(c.media, c.episode)))
     if (s !== session) return
     if (!ctx.results.length) return fail('No matching releases', `The installed sources returned no playable listings for episode ${c.episode}.`, [['retry', 'Retry'], ['settings', 'Sources settings'], ['close', 'Back']])
     if (!settings.get('autoplaySource')) { hideStatus(); return showSources() }
@@ -67,12 +83,13 @@ export async function watch (c) {
 
 async function playResult (r, s = ++session) {
   ctx.result = r
+  ;(ctx.tried ??= new Set()).add(r)
   status('Connecting to peers', r.title)
   try {
     const info = await kuro.torrent.add(r.link)
     if (s === session) await playInfo(info, s)
   } catch (e) {
-    if (s === session) fail('Could not start this torrent', e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), [['sources', 'Other sources'], ['close', 'Back']])
+    if (s === session) fallback('Could not start this torrent', e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''))
   }
 }
 
@@ -104,6 +121,7 @@ function load (url, name) {
   if (!ctx.media) $('#p-title').textContent = name
   $('#p-next').style.display = ctx.media && ctx.episode < airedEps(ctx.media) ? '' : 'none'
   status('Buffering', ctx.infoHash ? 'Waiting for the first pieces' : '')
+  pic = { last: null, played: 0 }
   video.src = url
   video.play().catch(() => {})
   window.dispatchEvent(new CustomEvent('kuro:load', { detail: { media: ctx.media, episode: ctx.episode, magnet: ctx.infoHash ? ctx.magnet : null, fileIndex: ctx.fileIndex, name } }))
@@ -200,7 +218,7 @@ function hidePanel () { panel.hidden = true }
 function showSources () {
   if (!ctx.results?.length) return toast('No sources for this episode')
   showPanel(`<h3>Sources · Episode ${ctx.episode}</h3>` + ctx.results.map((r, i) => `<button class="opt${r === ctx.result ? ' on' : ''}" data-res="${i}">
-    <div class="opt-main"><div class="opt-title">${esc(r.title)}</div><div class="opt-meta">${esc([r.source, r.size && fmtBytes(r.size), r.date && new Date(r.date).toLocaleDateString()].filter(Boolean).join('  ·  '))}</div></div>
+    <div class="opt-main"><div class="opt-title">${esc(r.title)}</div><div class="opt-meta">${esc([r.source, r.size && fmtBytes(r.size), r.date && new Date(r.date).toLocaleDateString(), r.ok === false && 'May not play on this device'].filter(Boolean).join('  ·  '))}</div></div>
     <div class="opt-seed">${r.seeders} / ${r.leechers}</div></button>`).join(''), true)
 }
 function showFiles () {
@@ -306,7 +324,19 @@ video.addEventListener('playing', () => {
 video.addEventListener('canplay', () => { if (!st.classList.contains('err')) hideStatus() })
 video.addEventListener('error', () => {
   if (!video.getAttribute('src')) return
-  fail("This video can't be played", 'Unsupported codec or container (for example AC3/DTS audio, or HEVC without hardware decoding). Try another release.', ctx.results?.length ? [['sources', 'Other sources'], ['close', 'Back']] : [['close', 'Back']])
+  fallback("This video can't be played", 'Unsupported codec or container (for example AC3/DTS audio, or HEVC without hardware decoding). Try another release.')
+})
+// Audio over a black picture: the decoder took the file but produces no frames. Checked after 4 s of visible playback.
+let pic = null
+video.addEventListener('timeupdate', () => {
+  if (!pic || document.hidden || video.paused) return
+  const d = pic.last == null ? 0 : video.currentTime - pic.last
+  pic.last = video.currentTime
+  if (d > 0 && d < 1) pic.played += d
+  if (pic.played < 4) return
+  const frames = video.getVideoPlaybackQuality?.().totalVideoFrames
+  pic = null
+  if (video.videoWidth === 0 || frames === 0) fallback('No picture on this device', "This device can't decode this release's video (often HEVC 10-bit or Hi10P). Try another release.")
 })
 video.addEventListener('play', syncPlay)
 video.addEventListener('pause', () => { syncPlay(); saveProgress(true); wake(); updatePresence(true) })

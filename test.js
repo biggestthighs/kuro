@@ -21,7 +21,14 @@ const batch = [1, 2, 3].map(n => ({ index: n, name: `[G] Show - 0${n} [1080p].mk
 assert.equal(pickFile(batch, 2).index, 2)
 assert.equal(pickFile(batch, 7), null)
 assert.equal(pickFile([{ index: 0, name: 'a.mkv', length: 5 }, { index: 1, name: 'b.txt', length: 9 }], 4).index, 0)
-const { safeMagnet } = await import('./app/util.js')
+const { safeMagnet, codecOk } = await import('./app/util.js')
+const phone = { hevc: true, hevc10: false, av1: false, hi10: false }
+assert.equal(codecOk('[Judas] Show (Season 1) [BD 1080p][HEVC x265 10bit][Eng-Subs] (Batch)', phone), false)
+assert.equal(codecOk('[Group] Show - 01 [1080p x265]', phone), true)
+assert.equal(codecOk('[Z4ST1N] Show - 01 (Web+TV 1080p Hi10P AAC)', phone), false)
+assert.equal(codecOk('[Group] Show [AV1] [Opus] [10bit]', phone), false)
+assert.equal(codecOk('[SubsPlease] Show - 01 (1080p) [ABCD1234].mkv', phone), true)
+assert.equal(codecOk('[Judas] Show [HEVC x265 10bit]', { ...phone, hevc10: true }), true)
 const hash = '08ada5a7a6183aae1e09d831df6748d566095a10'
 const evil = `magnet:?xt=urn:btih:${hash}&dn=Sintel&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337&tr=http%3A%2F%2F192.168.1.1%2Fannounce&tr=http%3A%2F%2Flocalhost%3A8080&tr=file%3A%2F%2F%2Fetc&ws=http%3A%2F%2F10.0.0.5%2F&xs=http%3A%2F%2Fevil.example%2Fx.torrent`
 const clean = safeMagnet(evil)

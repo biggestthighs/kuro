@@ -66,7 +66,8 @@ export default {
       }
       if (singles.length >= 3) break // the romaji title usually finds everything
     }
-    const pick = singles.length ? singles : batches
+    // barely-seeded single episodes often never start; then let a well-seeded batch compete on seeders
+    const pick = singles.some(r => r.seeders >= 5) ? singles : [...singles, ...batches]
     return pick.map(r => ({
       title: r.title,
       link: `magnet:?xt=urn:btih:${r.hash}&dn=${encodeURIComponent(r.title)}${TRACKERS.map(t => `&tr=${encodeURIComponent(t)}`).join('')}`,
